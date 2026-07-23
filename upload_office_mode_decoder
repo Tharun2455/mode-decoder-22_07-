@@ -1,0 +1,112 @@
+------------------------------------------------------------------
+-- Top-Level Control Pin Assignments
+------------------------------------------------------------------
+CMD_TYPE_NOP       <= CMD_TYPE_NOP_S;
+STATUS_TYPE        <= STATUS_TYPE_S;
+FLASH_CMD          <= FLASH_CMD_S;
+FLASH_INPUT_FRAME  <= FLASH_INPUT_FRAME_S;
+
+FPGA_TX_LOAD_ADAR1 <= int_trp;
+FPGA_RX_LOAD_ADAR1 <= int_trp;
+FPGA_TX_LOAD_ADAR2 <= int_trp;
+FPGA_RX_LOAD_ADAR2 <= int_trp;
+
+-- Drive Group 1 T/R Pin (Controls ADAR 1, 2, 5, 6) directly to '0'
+FPGA_TR_ADAR1      <= '0'; 
+FPGA_TR_ADAR2      <= '0'; -- Updated if Group 2 follows the same rule
+
+FPGA_SPI_BUFF_CTRL_G1_1  <= '1';
+FPGA_SPI_BUFF_CTRL_G2_1  <= '1';
+DC_DC_Control_Buffer_1   <= '1';
+BUFF_ENABLE_TX_TR_SW_1   <= '1';
+FPGA_EN_n5V_DC_DC7149_1  <= '1';
+FPGA_TX_EN_G1_G2_1       <= int_trp;
+FPGA_RX_EN_G1_G2_1       <= '0';
+
+------------------------------------------------------------------
+-- ADAR1000 Frame Generation Logic (Group 1: ADAR 1, 2, 5, 6)
+------------------------------------------------------------------
+process(CLK_50MHz_I, SYS_RESET_I) 
+begin
+    if (SYS_RESET_I = '1') then
+        data_frame_in_adar1_s <= (others => X"000000");
+        data_frame_in_adar2_s <= (others => X"000000");
+        word_count_adar1_s    <= 28;
+        word_count_adar2_s    <= 28;
+
+    elsif rising_edge(CLK_50MHz_I) then
+        if (FLAG_FRAME = '1') then
+            case RX_FRAME(2) is
+
+                when X"02" => -- RX CALIBRATION / INIT MODE
+
+                    -- GROUP 1 BROADCAST INITIALIZATION ("00" targets all 4 ICs)
+                    data_frame_in_adar1_s(0)  <= "0"&"00"&"00"&"000"&x"0081";
+                    data_frame_in_adar1_s(1)  <= "0"&"00"&"00"&"000"&x"0018"; 
+                    data_frame_in_adar1_s(2)  <= "0"&"00"&"00"&"100"&x"0055"; 
+                    data_frame_in_adar1_s(3)  <= "0"&"00"&"00"&"000"&x"2E7F"; 
+                    data_frame_in_adar1_s(4)  <= "0"&"00"&"00"&"000"&x"3104"; 
+                    data_frame_in_adar1_s(5)  <= "0"&"00"&"00"&"000"&x"3860"; 
+                    data_frame_in_adar1_s(6)  <= "0"&"00"&"00"&"000"&x"3408"; 
+                    data_frame_in_adar1_s(7)  <= "0"&"00"&"00"&"000"&x"3555"; 
+                    data_frame_in_adar1_s(8)  <= "0"&"00"&"00"&"000"&x"10FF"; 
+                    data_frame_in_adar1_s(9)  <= "0"&"00"&"00"&"000"&x"11FF"; 
+                    data_frame_in_adar1_s(10) <= "0"&"00"&"00"&"000"&x"12FF"; 
+                    data_frame_in_adar1_s(11) <= "0"&"00"&"00"&"000"&x"13FF"; 
+                    data_frame_in_adar1_s(12) <= "0"&"00"&"00"&"000"&x"143F"; 
+                    data_frame_in_adar1_s(13) <= "0"&"00"&"00"&"000"&x"1520"; 
+                    data_frame_in_adar1_s(14) <= "0"&"00"&"00"&"000"&x"163F"; 
+                    data_frame_in_adar1_s(15) <= "0"&"00"&"00"&"000"&x"1720"; 
+                    data_frame_in_adar1_s(16) <= "0"&"00"&"00"&"000"&x"183F"; 
+                    data_frame_in_adar1_s(17) <= "0"&"00"&"00"&"000"&x"1920"; 
+                    data_frame_in_adar1_s(18) <= "0"&"00"&"00"&"000"&x"1A3F"; 
+                    data_frame_in_adar1_s(19) <= "0"&"00"&"00"&"000"&x"1B20"; 
+                    data_frame_in_adar1_s(20) <= "0"&"00"&"00"&"000"&x"2DFF"; 
+                    data_frame_in_adar1_s(21) <= "0"&"00"&"00"&"000"&x"3050"; 
+                    data_frame_in_adar1_s(22) <= "0"&"00"&"00"&"000"&x"4AFF"; 
+
+                    -- DYNAMIC CHANNEL OVERRIDES
+                    case RX_FRAME(5) is
+
+                        when X"02" => -- Target ADAR 1 (Address "00")
+                            data_frame_in_adar1_s(23) <= "0"&"00"&"00"&"000" & x"10" & RX_FRAME(6); 
+                            data_frame_in_adar1_s(24) <= "0"&"00"&"00"&"000" & x"14" & RX_FRAME(7); 
+                            data_frame_in_adar1_s(25) <= "0"&"00"&"00"&"000" & x"15" & RX_FRAME(8); 
+                            data_frame_in_adar1_s(26) <= "0"&"00"&"00"&"000" & x"2D22";        
+                            data_frame_in_adar1_s(27) <= "0"&"00"&"00"&"000" & x"2801";        
+                            word_count_adar1_s        <= 28;
+
+                        when X"03" => -- Target ADAR 2 (Address "01")
+                            data_frame_in_adar1_s(23) <= "0"&"01"&"00"&"000" & x"10" & RX_FRAME(6); 
+                            data_frame_in_adar1_s(24) <= "0"&"01"&"00"&"000" & x"14" & RX_FRAME(7); 
+                            data_frame_in_adar1_s(25) <= "0"&"01"&"00"&"000" & x"15" & RX_FRAME(8); 
+                            data_frame_in_adar1_s(26) <= "0"&"01"&"00"&"000" & x"2D22";
+                            data_frame_in_adar1_s(27) <= "0"&"01"&"00"&"000" & x"2801";
+                            word_count_adar1_s        <= 28;
+
+                        when X"0A" => -- Target ADAR 5 (Address "10")
+                            data_frame_in_adar1_s(23) <= "0"&"10"&"00"&"000" & x"10" & RX_FRAME(6); 
+                            data_frame_in_adar1_s(24) <= "0"&"10"&"00"&"000" & x"14" & RX_FRAME(7); 
+                            data_frame_in_adar1_s(25) <= "0"&"10"&"00"&"000" & x"15" & RX_FRAME(8); 
+                            data_frame_in_adar1_s(26) <= "0"&"10"&"00"&"000" & x"2D22";
+                            data_frame_in_adar1_s(27) <= "0"&"10"&"00"&"000" & x"2801";
+                            word_count_adar1_s        <= 28;
+
+                        when X"0B" => -- Target ADAR 6 (Address "11")
+                            data_frame_in_adar1_s(23) <= "0"&"11"&"00"&"000" & x"10" & RX_FRAME(6); 
+                            data_frame_in_adar1_s(24) <= "0"&"11"&"00"&"000" & x"14" & RX_FRAME(7); 
+                            data_frame_in_adar1_s(25) <= "0"&"11"&"00"&"000" & x"15" & RX_FRAME(8); 
+                            data_frame_in_adar1_s(26) <= "0"&"11"&"00"&"000" & x"2D22";
+                            data_frame_in_adar1_s(27) <= "0"&"11"&"00"&"000" & x"2801";
+                            word_count_adar1_s        <= 28;
+
+                        when others =>
+                            null;
+                    end case;
+
+                when others =>
+                    null;
+            end case;
+        end if;
+    end if;
+end process;
