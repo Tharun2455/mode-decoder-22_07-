@@ -1,0 +1,285 @@
+process(CLK_50MHz_I, SYS_RESET_I) 
+begin
+    if (SYS_RESET_I = '1') then
+        data_frame_in_adar1_s <= (others => X"000000");
+        data_frame_in_adar2_s <= (others => X"000000");
+        word_count_adar1_s    <= 28;
+        word_count_adar2_s    <= 28;
+
+    elsif rising_edge(CLK_50MHz_I) then
+        if (FLAG_FRAME = '1') then
+            case RX_FRAME(2) is
+
+                when X"02" => -- RX CALIBRATION / INIT MODE
+
+                    -----------------------------------------------------------
+                    -- GROUP 1 CHANNELS (ADAR1 Controller)
+                    -----------------------------------------------------------
+                    
+                    -- Target ADAR 1 (Address "00")
+                    if (RX_FRAME(5) = X"02") then 
+                        data_frame_in_adar1_s(0)  <= "0" & "00" & "00" & "000" & x"0081";
+                        data_frame_in_adar1_s(1)  <= "0" & "00" & "00" & "000" & x"0018"; 
+                        data_frame_in_adar1_s(2)  <= "0" & "00" & "00" & "100" & x"0055"; 
+                        data_frame_in_adar1_s(3)  <= "0" & "00" & "00" & "000" & x"2E7F"; 
+                        data_frame_in_adar1_s(4)  <= "0" & "00" & "00" & "000" & x"3104"; 
+                        data_frame_in_adar1_s(5)  <= "0" & "00" & "00" & "000" & x"3860"; 
+                        data_frame_in_adar1_s(6)  <= "0" & "00" & "00" & "000" & x"3408"; 
+                        data_frame_in_adar1_s(7)  <= "0" & "00" & "00" & "000" & x"3555"; 
+                        data_frame_in_adar1_s(8)  <= "0" & "00" & "00" & "000" & x"10FF"; 
+                        data_frame_in_adar1_s(9)  <= "0" & "00" & "00" & "000" & x"11FF"; 
+                        data_frame_in_adar1_s(10) <= "0" & "00" & "00" & "000" & x"12FF"; 
+                        data_frame_in_adar1_s(11) <= "0" & "00" & "00" & "000" & x"13FF"; 
+                        data_frame_in_adar1_s(12) <= "0" & "00" & "00" & "000" & x"143F"; 
+                        data_frame_in_adar1_s(13) <= "0" & "00" & "00" & "000" & x"1520"; 
+                        data_frame_in_adar1_s(14) <= "0" & "00" & "00" & "000" & x"163F"; 
+                        data_frame_in_adar1_s(15) <= "0" & "00" & "00" & "000" & x"1720"; 
+                        data_frame_in_adar1_s(16) <= "0" & "00" & "00" & "000" & x"183F"; 
+                        data_frame_in_adar1_s(17) <= "0" & "00" & "00" & "000" & x"1920"; 
+                        data_frame_in_adar1_s(18) <= "0" & "00" & "00" & "000" & x"1A3F"; 
+                        data_frame_in_adar1_s(19) <= "0" & "00" & "00" & "000" & x"1B20"; 
+                        data_frame_in_adar1_s(20) <= "0" & "00" & "00" & "000" & x"2DFF"; 
+                        data_frame_in_adar1_s(21) <= "0" & "00" & "00" & "000" & x"3050"; 
+                        data_frame_in_adar1_s(22) <= "0" & "00" & "00" & "000" & x"4AFF"; 
+                        data_frame_in_adar1_s(23) <= "0" & "00" & "00" & "000" & x"10" & RX_FRAME(6); 
+                        data_frame_in_adar1_s(24) <= "0" & "00" & "00" & "000" & x"14" & RX_FRAME(7); 
+                        data_frame_in_adar1_s(25) <= "0" & "00" & "00" & "000" & x"15" & RX_FRAME(8); 
+                        data_frame_in_adar1_s(26) <= "0" & "00" & "00" & "000" & x"2D22";        
+                        data_frame_in_adar1_s(27) <= "0" & "00" & "00" & "000" & x"2801";        
+                        word_count_adar1_s        <= 28;
+
+                    -- Target ADAR 2 (Address "01")
+                    elsif (RX_FRAME(5) = X"03") then 
+                        data_frame_in_adar1_s(0)  <= "0" & "01" & "00" & "000" & x"0081";
+                        data_frame_in_adar1_s(1)  <= "0" & "01" & "00" & "000" & x"0018"; 
+                        data_frame_in_adar1_s(2)  <= "0" & "01" & "00" & "100" & x"0055"; 
+                        data_frame_in_adar1_s(3)  <= "0" & "01" & "00" & "000" & x"2E7F"; 
+                        data_frame_in_adar1_s(4)  <= "0" & "01" & "00" & "000" & x"3104"; 
+                        data_frame_in_adar1_s(5)  <= "0" & "01" & "00" & "000" & x"3860"; 
+                        data_frame_in_adar1_s(6)  <= "0" & "01" & "00" & "000" & x"3408"; 
+                        data_frame_in_adar1_s(7)  <= "0" & "01" & "00" & "000" & x"3555"; 
+                        data_frame_in_adar1_s(8)  <= "0" & "01" & "00" & "000" & x"10FF"; 
+                        data_frame_in_adar1_s(9)  <= "0" & "01" & "00" & "000" & x"11FF"; 
+                        data_frame_in_adar1_s(10) <= "0" & "01" & "00" & "000" & x"12FF"; 
+                        data_frame_in_adar1_s(11) <= "0" & "01" & "00" & "000" & x"13FF"; 
+                        data_frame_in_adar1_s(12) <= "0" & "01" & "00" & "000" & x"143F"; 
+                        data_frame_in_adar1_s(13) <= "0" & "01" & "00" & "000" & x"1520"; 
+                        data_frame_in_adar1_s(14) <= "0" & "01" & "00" & "000" & x"163F"; 
+                        data_frame_in_adar1_s(15) <= "0" & "01" & "00" & "000" & x"1720"; 
+                        data_frame_in_adar1_s(16) <= "0" & "01" & "00" & "000" & x"183F"; 
+                        data_frame_in_adar1_s(17) <= "0" & "01" & "00" & "000" & x"1920"; 
+                        data_frame_in_adar1_s(18) <= "0" & "01" & "00" & "000" & x"1A3F"; 
+                        data_frame_in_adar1_s(19) <= "0" & "01" & "00" & "000" & x"1B20"; 
+                        data_frame_in_adar1_s(20) <= "0" & "01" & "00" & "000" & x"2DFF"; 
+                        data_frame_in_adar1_s(21) <= "0" & "01" & "00" & "000" & x"3050"; 
+                        data_frame_in_adar1_s(22) <= "0" & "01" & "00" & "000" & x"4AFF"; 
+                        data_frame_in_adar1_s(23) <= "0" & "01" & "00" & "000" & x"10" & RX_FRAME(6); 
+                        data_frame_in_adar1_s(24) <= "0" & "01" & "00" & "000" & x"14" & RX_FRAME(7); 
+                        data_frame_in_adar1_s(25) <= "0" & "01" & "00" & "000" & x"15" & RX_FRAME(8); 
+                        data_frame_in_adar1_s(26) <= "0" & "01" & "00" & "000" & x"2D22";
+                        data_frame_in_adar1_s(27) <= "0" & "01" & "00" & "000" & x"2801";
+                        word_count_adar1_s        <= 28;
+
+                    -- Target ADAR 5 (Address "10")
+                    elsif (RX_FRAME(5) = X"0A") then 
+                        data_frame_in_adar1_s(0)  <= "0" & "10" & "00" & "000" & x"0081";
+                        data_frame_in_adar1_s(1)  <= "0" & "10" & "00" & "000" & x"0018"; 
+                        data_frame_in_adar1_s(2)  <= "0" & "10" & "00" & "100" & x"0055"; 
+                        data_frame_in_adar1_s(3)  <= "0" & "10" & "00" & "000" & x"2E7F"; 
+                        data_frame_in_adar1_s(4)  <= "0" & "10" & "00" & "000" & x"3104"; 
+                        data_frame_in_adar1_s(5)  <= "0" & "10" & "00" & "000" & x"3860"; 
+                        data_frame_in_adar1_s(6)  <= "0" & "10" & "00" & "000" & x"3408"; 
+                        data_frame_in_adar1_s(7)  <= "0" & "10" & "00" & "000" & x"3555"; 
+                        data_frame_in_adar1_s(8)  <= "0" & "10" & "00" & "000" & x"10FF"; 
+                        data_frame_in_adar1_s(9)  <= "0" & "10" & "00" & "000" & x"11FF"; 
+                        data_frame_in_adar1_s(10) <= "0" & "10" & "00" & "000" & x"12FF"; 
+                        data_frame_in_adar1_s(11) <= "0" & "10" & "00" & "000" & x"13FF"; 
+                        data_frame_in_adar1_s(12) <= "0" & "10" & "00" & "000" & x"143F"; 
+                        data_frame_in_adar1_s(13) <= "0" & "10" & "00" & "000" & x"1520"; 
+                        data_frame_in_adar1_s(14) <= "0" & "10" & "00" & "000" & x"163F"; 
+                        data_frame_in_adar1_s(15) <= "0" & "10" & "00" & "000" & x"1720"; 
+                        data_frame_in_adar1_s(16) <= "0" & "10" & "00" & "000" & x"183F"; 
+                        data_frame_in_adar1_s(17) <= "0" & "10" & "00" & "000" & x"1920"; 
+                        data_frame_in_adar1_s(18) <= "0" & "10" & "00" & "000" & x"1A3F"; 
+                        data_frame_in_adar1_s(19) <= "0" & "10" & "00" & "000" & x"1B20"; 
+                        data_frame_in_adar1_s(20) <= "0" & "10" & "00" & "000" & x"2DFF"; 
+                        data_frame_in_adar1_s(21) <= "0" & "10" & "00" & "000" & x"3050"; 
+                        data_frame_in_adar1_s(22) <= "0" & "10" & "00" & "000" & x"4AFF"; 
+                        data_frame_in_adar1_s(23) <= "0" & "10" & "00" & "000" & x"10" & RX_FRAME(6); 
+                        data_frame_in_adar1_s(24) <= "0" & "10" & "00" & "000" & x"14" & RX_FRAME(7); 
+                        data_frame_in_adar1_s(25) <= "0" & "10" & "00" & "000" & x"15" & RX_FRAME(8); 
+                        data_frame_in_adar1_s(26) <= "0" & "10" & "00" & "000" & x"2D22";
+                        data_frame_in_adar1_s(27) <= "0" & "10" & "00" & "000" & x"2801";
+                        word_count_adar1_s        <= 28;
+
+                    -- Target ADAR 6 (Address "11")
+                    elsif (RX_FRAME(5) = X"0B") then 
+                        data_frame_in_adar1_s(0)  <= "0" & "11" & "00" & "000" & x"0081";
+                        data_frame_in_adar1_s(1)  <= "0" & "11" & "00" & "000" & x"0018"; 
+                        data_frame_in_adar1_s(2)  <= "0" & "11" & "00" & "100" & x"0055"; 
+                        data_frame_in_adar1_s(3)  <= "0" & "11" & "00" & "000" & x"2E7F"; 
+                        data_frame_in_adar1_s(4)  <= "0" & "11" & "00" & "000" & x"3104"; 
+                        data_frame_in_adar1_s(5)  <= "0" & "11" & "00" & "000" & x"3860"; 
+                        data_frame_in_adar1_s(6)  <= "0" & "11" & "00" & "000" & x"3408"; 
+                        data_frame_in_adar1_s(7)  <= "0" & "11" & "00" & "000" & x"3555"; 
+                        data_frame_in_adar1_s(8)  <= "0" & "11" & "00" & "000" & x"10FF"; 
+                        data_frame_in_adar1_s(9)  <= "0" & "11" & "00" & "000" & x"11FF"; 
+                        data_frame_in_adar1_s(10) <= "0" & "11" & "00" & "000" & x"12FF"; 
+                        data_frame_in_adar1_s(11) <= "0" & "11" & "00" & "000" & x"13FF"; 
+                        data_frame_in_adar1_s(12) <= "0" & "11" & "00" & "000" & x"143F"; 
+                        data_frame_in_adar1_s(13) <= "0" & "11" & "00" & "000" & x"1520"; 
+                        data_frame_in_adar1_s(14) <= "0" & "11" & "00" & "000" & x"163F"; 
+                        data_frame_in_adar1_s(15) <= "0" & "11" & "00" & "000" & x"1720"; 
+                        data_frame_in_adar1_s(16) <= "0" & "11" & "00" & "000" & x"183F"; 
+                        data_frame_in_adar1_s(17) <= "0" & "11" & "00" & "000" & x"1920"; 
+                        data_frame_in_adar1_s(18) <= "0" & "11" & "00" & "000" & x"1A3F"; 
+                        data_frame_in_adar1_s(19) <= "0" & "11" & "00" & "000" & x"1B20"; 
+                        data_frame_in_adar1_s(20) <= "0" & "11" & "00" & "000" & x"2DFF"; 
+                        data_frame_in_adar1_s(21) <= "0" & "11" & "00" & "000" & x"3050"; 
+                        data_frame_in_adar1_s(22) <= "0" & "11" & "00" & "000" & x"4AFF"; 
+                        data_frame_in_adar1_s(23) <= "0" & "11" & "00" & "000" & x"10" & RX_FRAME(6); 
+                        data_frame_in_adar1_s(24) <= "0" & "11" & "00" & "000" & x"14" & RX_FRAME(7); 
+                        data_frame_in_adar1_s(25) <= "0" & "11" & "00" & "000" & x"15" & RX_FRAME(8); 
+                        data_frame_in_adar1_s(26) <= "0" & "11" & "00" & "000" & x"2D22";
+                        data_frame_in_adar1_s(27) <= "0" & "11" & "00" & "000" & x"2801";
+                        word_count_adar1_s        <= 28;
+
+                    -----------------------------------------------------------
+                    -- GROUP 2 CHANNELS (ADAR2 Controller)
+                    -----------------------------------------------------------
+
+                    -- Channel 04 -> Target Group 2, Chip 1 (Address "00")
+                    elsif (RX_FRAME(5) = X"04") then 
+                        data_frame_in_adar2_s(0)  <= "0" & "00" & "00" & "000" & x"0081";
+                        data_frame_in_adar2_s(1)  <= "0" & "00" & "00" & "000" & x"0018"; 
+                        data_frame_in_adar2_s(2)  <= "0" & "00" & "00" & "100" & x"0055"; 
+                        data_frame_in_adar2_s(3)  <= "0" & "00" & "00" & "000" & x"2E7F"; 
+                        data_frame_in_adar2_s(4)  <= "0" & "00" & "00" & "000" & x"3104"; 
+                        data_frame_in_adar2_s(5)  <= "0" & "00" & "00" & "000" & x"3860"; 
+                        data_frame_in_adar2_s(6)  <= "0" & "00" & "00" & "000" & x"3408"; 
+                        data_frame_in_adar2_s(7)  <= "0" & "00" & "00" & "000" & x"3555"; 
+                        data_frame_in_adar2_s(8)  <= "0" & "00" & "00" & "000" & x"10FF"; 
+                        data_frame_in_adar2_s(9)  <= "0" & "00" & "00" & "000" & x"11FF"; 
+                        data_frame_in_adar2_s(10) <= "0" & "00" & "00" & "000" & x"12FF"; 
+                        data_frame_in_adar2_s(11) <= "0" & "00" & "00" & "000" & x"13FF"; 
+                        data_frame_in_adar2_s(12) <= "0" & "00" & "00" & "000" & x"143F"; 
+                        data_frame_in_adar2_s(13) <= "0" & "00" & "00" & "000" & x"1520"; 
+                        data_frame_in_adar2_s(14) <= "0" & "00" & "00" & "000" & x"163F"; 
+                        data_frame_in_adar2_s(15) <= "0" & "00" & "00" & "000" & x"1720"; 
+                        data_frame_in_adar2_s(16) <= "0" & "00" & "00" & "000" & x"183F"; 
+                        data_frame_in_adar2_s(17) <= "0" & "00" & "00" & "000" & x"1920"; 
+                        data_frame_in_adar2_s(18) <= "0" & "00" & "00" & "000" & x"1A3F"; 
+                        data_frame_in_adar2_s(19) <= "0" & "00" & "00" & "000" & x"1B20"; 
+                        data_frame_in_adar2_s(20) <= "0" & "00" & "00" & "000" & x"2DFF"; 
+                        data_frame_in_adar2_s(21) <= "0" & "00" & "00" & "000" & x"3050"; 
+                        data_frame_in_adar2_s(22) <= "0" & "00" & "00" & "000" & x"4AFF"; 
+                        data_frame_in_adar2_s(23) <= "0" & "00" & "00" & "000" & x"10" & RX_FRAME(6); 
+                        data_frame_in_adar2_s(24) <= "0" & "00" & "00" & "000" & x"14" & RX_FRAME(7); 
+                        data_frame_in_adar2_s(25) <= "0" & "00" & "00" & "000" & x"15" & RX_FRAME(8); 
+                        data_frame_in_adar2_s(26) <= "0" & "00" & "00" & "000" & x"2D22"; 
+                        data_frame_in_adar2_s(27) <= "0" & "00" & "00" & "000" & x"2801"; 
+                        word_count_adar2_s        <= 28;
+
+                    -- Channel 05 -> Target Group 2, Chip 2 (Address "01")
+                    elsif (RX_FRAME(5) = X"05") then 
+                        data_frame_in_adar2_s(0)  <= "0" & "01" & "00" & "000" & x"0081";
+                        data_frame_in_adar2_s(1)  <= "0" & "01" & "00" & "000" & x"0018"; 
+                        data_frame_in_adar2_s(2)  <= "0" & "01" & "00" & "100" & x"0055"; 
+                        data_frame_in_adar2_s(3)  <= "0" & "01" & "00" & "000" & x"2E7F"; 
+                        data_frame_in_adar2_s(4)  <= "0" & "01" & "00" & "000" & x"3104"; 
+                        data_frame_in_adar2_s(5)  <= "0" & "01" & "00" & "000" & x"3860"; 
+                        data_frame_in_adar2_s(6)  <= "0" & "01" & "00" & "000" & x"3408"; 
+                        data_frame_in_adar2_s(7)  <= "0" & "01" & "00" & "000" & x"3555"; 
+                        data_frame_in_adar2_s(8)  <= "0" & "01" & "00" & "000" & x"10FF"; 
+                        data_frame_in_adar2_s(9)  <= "0" & "01" & "00" & "000" & x"11FF"; 
+                        data_frame_in_adar2_s(10) <= "0" & "01" & "00" & "000" & x"12FF"; 
+                        data_frame_in_adar2_s(11) <= "0" & "01" & "00" & "000" & x"13FF"; 
+                        data_frame_in_adar2_s(12) <= "0" & "01" & "00" & "000" & x"143F"; 
+                        data_frame_in_adar2_s(13) <= "0" & "01" & "00" & "000" & x"1520"; 
+                        data_frame_in_adar2_s(14) <= "0" & "01" & "00" & "000" & x"163F"; 
+                        data_frame_in_adar2_s(15) <= "0" & "01" & "00" & "000" & x"1720"; 
+                        data_frame_in_adar2_s(16) <= "0" & "01" & "00" & "000" & x"183F"; 
+                        data_frame_in_adar2_s(17) <= "0" & "01" & "00" & "000" & x"1920"; 
+                        data_frame_in_adar2_s(18) <= "0" & "01" & "00" & "000" & x"1A3F"; 
+                        data_frame_in_adar2_s(19) <= "0" & "01" & "00" & "000" & x"1B20"; 
+                        data_frame_in_adar2_s(20) <= "0" & "01" & "00" & "000" & x"2DFF"; 
+                        data_frame_in_adar2_s(21) <= "0" & "01" & "00" & "000" & x"3050"; 
+                        data_frame_in_adar2_s(22) <= "0" & "01" & "00" & "000" & x"4AFF"; 
+                        data_frame_in_adar2_s(23) <= "0" & "01" & "00" & "000" & x"10" & RX_FRAME(6); 
+                        data_frame_in_adar2_s(24) <= "0" & "01" & "00" & "000" & x"14" & RX_FRAME(7); 
+                        data_frame_in_adar2_s(25) <= "0" & "01" & "00" & "000" & x"15" & RX_FRAME(8); 
+                        data_frame_in_adar2_s(26) <= "0" & "01" & "00" & "000" & x"2D22"; 
+                        data_frame_in_adar2_s(27) <= "0" & "01" & "00" & "000" & x"2801"; 
+                        word_count_adar2_s        <= 28;
+
+                    -- Channel 0C -> Target Group 2, Chip 3 (Address "10")
+                    elsif (RX_FRAME(5) = X"0C") then 
+                        data_frame_in_adar2_s(0)  <= "0" & "10" & "00" & "000" & x"0081";
+                        data_frame_in_adar2_s(1)  <= "0" & "10" & "00" & "000" & x"0018"; 
+                        data_frame_in_adar2_s(2)  <= "0" & "10" & "00" & "100" & x"0055"; 
+                        data_frame_in_adar2_s(3)  <= "0" & "10" & "00" & "000" & x"2E7F"; 
+                        data_frame_in_adar2_s(4)  <= "0" & "10" & "00" & "000" & x"3104"; 
+                        data_frame_in_adar2_s(5)  <= "0" & "10" & "00" & "000" & x"3860"; 
+                        data_frame_in_adar2_s(6)  <= "0" & "10" & "00" & "000" & x"3408"; 
+                        data_frame_in_adar2_s(7)  <= "0" & "10" & "00" & "000" & x"3555"; 
+                        data_frame_in_adar2_s(8)  <= "0" & "10" & "00" & "000" & x"10FF"; 
+                        data_frame_in_adar2_s(9)  <= "0" & "10" & "00" & "000" & x"11FF"; 
+                        data_frame_in_adar2_s(10) <= "0" & "10" & "00" & "000" & x"12FF"; 
+                        data_frame_in_adar2_s(11) <= "0" & "10" & "00" & "000" & x"13FF"; 
+                        data_frame_in_adar2_s(12) <= "0" & "10" & "00" & "000" & x"143F"; 
+                        data_frame_in_adar2_s(13) <= "0" & "10" & "00" & "000" & x"1520"; 
+                        data_frame_in_adar2_s(14) <= "0" & "10" & "00" & "000" & x"163F"; 
+                        data_frame_in_adar2_s(15) <= "0" & "10" & "00" & "000" & x"1720"; 
+                        data_frame_in_adar2_s(16) <= "0" & "10" & "00" & "000" & x"183F"; 
+                        data_frame_in_adar2_s(17) <= "0" & "10" & "00" & "000" & x"1920"; 
+                        data_frame_in_adar2_s(18) <= "0" & "10" & "00" & "000" & x"1A3F"; 
+                        data_frame_in_adar2_s(19) <= "0" & "10" & "00" & "000" & x"1B20"; 
+                        data_frame_in_adar2_s(20) <= "0" & "10" & "00" & "000" & x"2DFF"; 
+                        data_frame_in_adar2_s(21) <= "0" & "10" & "00" & "000" & x"3050"; 
+                        data_frame_in_adar2_s(22) <= "0" & "10" & "00" & "000" & x"4AFF"; 
+                        data_frame_in_adar2_s(23) <= "0" & "10" & "00" & "000" & x"10" & RX_FRAME(6); 
+                        data_frame_in_adar2_s(24) <= "0" & "10" & "00" & "000" & x"14" & RX_FRAME(7); 
+                        data_frame_in_adar2_s(25) <= "0" & "10" & "00" & "000" & x"15" & RX_FRAME(8); 
+                        data_frame_in_adar2_s(26) <= "0" & "10" & "00" & "000" & x"2D22"; 
+                        data_frame_in_adar2_s(27) <= "0" & "10" & "00" & "000" & x"2801"; 
+                        word_count_adar2_s        <= 28;
+
+                    -- Channel 0D -> Target Group 2, Chip 4 (Address "11")
+                    elsif (RX_FRAME(5) = X"0D") then 
+                        data_frame_in_adar2_s(0)  <= "0" & "11" & "00" & "000" & x"0081";
+                        data_frame_in_adar2_s(1)  <= "0" & "11" & "00" & "000" & x"0018"; 
+                        data_frame_in_adar2_s(2)  <= "0" & "11" & "00" & "100" & x"0055"; 
+                        data_frame_in_adar2_s(3)  <= "0" & "11" & "00" & "000" & x"2E7F"; 
+                        data_frame_in_adar2_s(4)  <= "0" & "11" & "00" & "000" & x"3104"; 
+                        data_frame_in_adar2_s(5)  <= "0" & "11" & "00" & "000" & x"3860"; 
+                        data_frame_in_adar2_s(6)  <= "0" & "11" & "00" & "000" & x"3408"; 
+                        data_frame_in_adar2_s(7)  <= "0" & "11" & "00" & "000" & x"3555"; 
+                        data_frame_in_adar2_s(8)  <= "0" & "11" & "00" & "000" & x"10FF"; 
+                        data_frame_in_adar2_s(9)  <= "0" & "11" & "00" & "000" & x"11FF"; 
+                        data_frame_in_adar2_s(10) <= "0" & "11" & "00" & "000" & x"12FF"; 
+                        data_frame_in_adar2_s(11) <= "0" & "11" & "00" & "000" & x"13FF"; 
+                        data_frame_in_adar2_s(12) <= "0" & "11" & "00" & "000" & x"143F"; 
+                        data_frame_in_adar2_s(13) <= "0" & "11" & "00" & "000" & x"1520"; 
+                        data_frame_in_adar2_s(14) <= "0" & "11" & "00" & "000" & x"163F"; 
+                        data_frame_in_adar2_s(15) <= "0" & "11" & "00" & "000" & x"1720"; 
+                        data_frame_in_adar2_s(16) <= "0" & "11" & "00" & "000" & x"183F"; 
+                        data_frame_in_adar2_s(17) <= "0" & "11" & "00" & "000" & x"1920"; 
+                        data_frame_in_adar2_s(18) <= "0" & "11" & "00" & "000" & x"1A3F"; 
+                        data_frame_in_adar2_s(19) <= "0" & "11" & "00" & "000" & x"1B20"; 
+                        data_frame_in_adar2_s(20) <= "0" & "11" & "00" & "000" & x"2DFF"; 
+                        data_frame_in_adar2_s(21) <= "0" & "11" & "00" & "000" & x"3050"; 
+                        data_frame_in_adar2_s(22) <= "0" & "11" & "00" & "000" & x"4AFF"; 
+                        data_frame_in_adar2_s(23) <= "0" & "11" & "00" & "000" & x"10" & RX_FRAME(6); 
+                        data_frame_in_adar2_s(24) <= "0" & "11" & "00" & "000" & x"14" & RX_FRAME(7); 
+                        data_frame_in_adar2_s(25) <= "0" & "11" & "00" & "000" & x"15" & RX_FRAME(8); 
+                        data_frame_in_adar2_s(26) <= "0" & "11" & "00" & "000" & x"2D22"; 
+                        data_frame_in_adar2_s(27) <= "0" & "11" & "00" & "000" & x"2801"; 
+                        word_count_adar2_s        <= 28;
+                    end if;
+
+                when others =>
+                    null;
+            end case;
+        end if;
+    end if;
+end process;
