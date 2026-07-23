@@ -1,0 +1,329 @@
+library IEEE;
+use IEEE.std_logic_1164.all;
+use IEEE.numeric_std.all;
+
+library work;
+use work.frame_type.all;
+
+entity Mode_decoder is
+port (
+    CLK_50MHz_I             : in  std_logic;
+    CLK_5MHz_I              : in  std_logic;
+    CLK_10MHZ_I             : in  std_logic;
+    SYS_RESET_I             : in  std_logic;
+    
+    RX_FRAME                : in  frame_50word_8bit;
+    FLAG_FRAME              : in  std_logic;
+    
+    CMD_TYPE_NOP            : out std_logic_vector(7 downto 0); 
+    STATUS_TYPE             : out std_logic_vector(3 downto 0); 
+    FLASH_CMD               : out std_logic_vector(7 downto 0);
+    FLASH_INPUT_FRAME       : out frame_10word_8bit; 
+
+    SCLK_ADAR1_O            : out std_logic;
+    CSB_ADAR1_O             : out std_logic;
+    SDO_ADAR1_I             : in  std_logic;
+    SDIO_ADAR1_IO           : out std_logic; 
+    
+    SCLK_ADAR2_O            : out std_logic;
+    CSB_ADAR2_O             : out std_logic;
+    SDO_ADAR2_I             : in  std_logic;
+    SDIO_ADAR2_IO           : out std_logic; 
+
+    FPGA_TR_ADAR1           : out std_logic;
+    FPGA_TR_ADAR2           : out std_logic;
+    FPGA_TX_LOAD_ADAR1      : out std_logic;
+    FPGA_RX_LOAD_ADAR1      : out std_logic;
+    FPGA_TX_LOAD_ADAR2      : out std_logic;
+    FPGA_RX_LOAD_ADAR2      : out std_logic;
+      
+    FPGA_SPI_BUFF_CTRL_G1_1 : out std_logic;
+    FPGA_SPI_BUFF_CTRL_G2_1 : out std_logic;
+
+    DC_DC_Control_Buffer_1  : out std_logic;
+    BUFF_ENABLE_TX_TR_SW_1  : out std_logic;
+    FPGA_EN_n5V_DC_DC7149_1 : out std_logic;
+    FPGA_TX_EN_G1_G2_1      : out std_logic;
+
+    TR_SW_G1_1              : out std_logic;
+    TR_SW_G2_1              : out std_logic;
+
+    FPGA_EN_28NV_DC_DC7149_1: out std_logic;
+    FPGA_3_3v_1             : out std_logic; 
+    
+    PA_ON_1_1               : out std_logic;
+    PA_ON_2_1               : out std_logic;
+    
+    FPGA_RX_EN_G1_G2_1      : out std_logic;
+    
+    RX_EN_ADAR_1_1          : out std_logic;
+    RX_EN_ADAR_2_1          : out std_logic;
+    RX_EN_ADAR_5_1          : out std_logic;
+    RX_EN_ADAR_6_1          : out std_logic
+);
+end entity Mode_decoder;
+
+architecture architecture_Mode_decoder of Mode_decoder is
+
+    component spi_wrap is  
+        port (
+            reset           : in  std_logic;
+            CLK_50MHz_I     : in  std_logic;        
+            data_frame_in   : in  frame_70word_24bit;
+            word_count      : in  integer range 0 to 128;
+            data_in_flag    : in  std_logic;
+            data_frame_out  : out frame_70word_8bit;
+            data_frame_o_v  : out std_logic;
+            busy_flag       : out std_logic;
+            sdo             : in  std_logic;
+            sdio            : out std_logic;
+            sclk            : out std_logic;
+            cs              : out std_logic           
+        );
+    end component;
+
+    -- Helper function to construct standard 24-bit ADAR1000 SPI frame
+    -- Bit 23: R/W ('0' = Write)
+    -- Bits 22:21: Chip Address ADDR[1:0]
+    -- Bits 20:16: Reserved Zeros ("00000")
+    -- Bits 15:8: Register Address
+    -- Bits 7:0: Data Byte
+    function make_adar_word(
+        chip_addr : std_logic_vector(1 downto 0);
+        reg_addr  : std_logic_vector(7 downto 0);
+        data_val  : std_logic_vector(7 downto 0)
+    ) return std_logic_vector is
+    begin
+        return '0' & chip_addr & "00000" & reg_addr & data_val;
+    end function;
+
+    -- Internal Signals
+    signal CMD_TYPE             : std_logic_vector(7 downto 0) := (others => '0');
+    signal CHANNEL_SEL          : std_logic_vector(7 downto 0) := (others => '0');
+    signal CMD_TYPE_NOP_S       : std_logic_vector(7 downto 0) := (others => '0');
+    signal STATUS_TYPE_S        : std_logic_vector(3 downto 0) := (others => '0');
+    signal FLASH_CMD_S          : std_logic_vector(7 downto 0) := (others => '0');
+    signal FLASH_INPUT_FRAME_S  : frame_10word_8bit            := (others => (others => '0'));
+
+    -- Edge detection and SPI sync flags
+    signal flag_frame_d1        : std_logic := '0';
+    signal flag_frame_rising    : std_logic := '0';
+    signal trigger_spi_p1       : std_logic := '0';
+    signal trigger_spi_p2       : std_logic := '0';
+
+    signal data_frame_in_adar1_s: frame_70word_24bit := (others => (others => '0'));
+    signal data_frame_in_adar2_s: frame_70word_24bit := (others => (others => '0'));
+    signal data_frame_out_1, data_frame_out_2 : frame_70word_8bit;
+    signal data_frame_o_v_1, data_frame_o_v_2 : std_logic;
+    signal busy_flag_1, busy_flag_2 : std_logic;
+
+    signal word_count_adar1_s   : integer range 0 to 128 := 28;
+    signal word_count_adar2_s   : integer range 0 to 128 := 28;
+
+    signal pw_i     : unsigned(19 downto 0) := x"003E8";  
+    signal pri_i    : unsigned(19 downto 0) := x"04E20"; 
+    signal prt_cnt  : unsigned(19 downto 0) := x"00000";  
+    signal int_trp  : std_logic := '0';
+
+begin 
+
+    ------------------------------------------------------------------
+    -- Top-Level Control Pin Assignments
+    ------------------------------------------------------------------
+    CMD_TYPE_NOP       <= CMD_TYPE_NOP_S;
+    STATUS_TYPE        <= STATUS_TYPE_S;
+    FLASH_CMD          <= FLASH_CMD_S;
+    FLASH_INPUT_FRAME  <= FLASH_INPUT_FRAME_S;
+
+    FPGA_TX_LOAD_ADAR1 <= int_trp;
+    FPGA_RX_LOAD_ADAR1 <= int_trp;
+    FPGA_TX_LOAD_ADAR2 <= int_trp;
+    FPGA_RX_LOAD_ADAR2 <= int_trp;
+
+    -- Group 1 T/R Control Pin held low (RX Mode for ADAR 1, 2, 5, 6)
+    FPGA_TR_ADAR1      <= '0'; 
+    FPGA_TR_ADAR2      <= '0'; 
+
+    FPGA_SPI_BUFF_CTRL_G1_1  <= '1';
+    FPGA_SPI_BUFF_CTRL_G2_1  <= '1';
+    DC_DC_Control_Buffer_1   <= '1';
+    BUFF_ENABLE_TX_TR_SW_1   <= '1';
+    FPGA_EN_n5V_DC_DC7149_1  <= '1';
+    FPGA_TX_EN_G1_G2_1       <= int_trp;
+    FPGA_RX_EN_G1_G2_1       <= '0';
+
+    TR_SW_G1_1               <= '0';
+    TR_SW_G2_1               <= '0';
+
+    FPGA_EN_28NV_DC_DC7149_1 <= '1';
+    FPGA_3_3v_1              <= '1';
+
+    PA_ON_1_1                <= '0';
+    PA_ON_2_1                <= '0';
+
+    RX_EN_ADAR_1_1           <= '1';
+    RX_EN_ADAR_2_1           <= '1';
+    RX_EN_ADAR_5_1           <= '1';
+    RX_EN_ADAR_6_1           <= '1';
+
+    ------------------------------------------------------------------
+    -- SPI Controller Instantiations
+    ------------------------------------------------------------------
+    adar1_spi_ctrl_inst: spi_wrap 
+        port map(
+            reset           => SYS_RESET_I,
+            CLK_50MHz_I     => CLK_50MHz_I,
+            data_frame_in   => data_frame_in_adar1_s,
+            word_count      => word_count_adar1_s,
+            data_in_flag    => trigger_spi_p2, -- Clean 1-clock pulse after buffer update
+            data_frame_out  => data_frame_out_1,
+            data_frame_o_v  => data_frame_o_v_1,
+            busy_flag       => busy_flag_1,
+            sdo             => SDO_ADAR1_I,
+            sdio            => SDIO_ADAR1_IO,
+            sclk            => SCLK_ADAR1_O,
+            cs              => CSB_ADAR1_O
+        );
+
+    adar2_spi_ctrl_inst: spi_wrap 
+        port map(
+            reset           => SYS_RESET_I,
+            CLK_50MHz_I     => CLK_50MHz_I,
+            data_frame_in   => data_frame_in_adar2_s,
+            word_count      => word_count_adar2_s,
+            data_in_flag    => trigger_spi_p2,
+            data_frame_out  => data_frame_out_2,
+            data_frame_o_v  => data_frame_o_v_2,
+            busy_flag       => busy_flag_2,
+            sdo             => SDO_ADAR2_I,
+            sdio            => SDIO_ADAR2_IO,
+            sclk            => SCLK_ADAR2_O,
+            cs              => CSB_ADAR2_O
+        );
+
+    ------------------------------------------------------------------
+    -- Frame Decoder & SPI Buffer Generator (Unified Process)
+    ------------------------------------------------------------------
+    process(CLK_50MHz_I, SYS_RESET_I)
+        variable target_chip : std_logic_vector(1 downto 0);
+    begin
+        if (SYS_RESET_I = '1') then
+            flag_frame_d1        <= '0';
+            flag_frame_rising    <= '0';
+            trigger_spi_p1       <= '0';
+            trigger_spi_p2       <= '0';
+            CMD_TYPE             <= (others => '0');
+            CHANNEL_SEL          <= (others => '0');
+            CMD_TYPE_NOP_S       <= (others => '0');
+            STATUS_TYPE_S        <= (others => '0');
+            FLASH_CMD_S          <= (others => '0');
+            FLASH_INPUT_FRAME_S  <= (others => (others => '0'));
+            data_frame_in_adar1_s<= (others => (others => '0'));
+            word_count_adar1_s   <= 28;
+
+        elsif rising_edge(CLK_50MHz_I) then
+            -- Edge detector for FLAG_FRAME
+            flag_frame_d1     <= FLAG_FRAME;
+            flag_frame_rising <= FLAG_FRAME and (not flag_frame_d1);
+
+            -- Pipeline trigger pulse to ensure SPI reads stable array data
+            trigger_spi_p1    <= '0';
+            trigger_spi_p2    <= trigger_spi_p1;
+
+            if (flag_frame_rising = '1') then
+                CMD_TYPE    <= RX_FRAME(2);
+                CHANNEL_SEL <= RX_FRAME(5);
+
+                case RX_FRAME(2) is
+
+                    when X"02" => -- RX Calibration / Init Mode
+
+                        -- Determine target chip address for Group 1 ICs
+                        case RX_FRAME(5) is
+                            when X"02"  => target_chip := "00"; -- ADAR 1
+                            when X"03"  => target_chip := "01"; -- ADAR 2
+                            when X"0A"  => target_chip := "10"; -- ADAR 5
+                            when X"0B"  => target_chip := "11"; -- ADAR 6
+                            when others => target_chip := "00"; -- Default
+                        end case;
+
+                        --------------------------------------------------
+                        -- Global Initialization Sequence
+                        --------------------------------------------------
+                        data_frame_in_adar1_s(0)  <= make_adar_word("00", x"00", x"81");
+                        data_frame_in_adar1_s(1)  <= make_adar_word("00", x"00", x"18");
+                        data_frame_in_adar1_s(2)  <= make_adar_word("00", x"04", x"55");
+                        data_frame_in_adar1_s(3)  <= make_adar_word("00", x"2E", x"7F");
+                        data_frame_in_adar1_s(4)  <= make_adar_word("00", x"31", x"04");
+                        data_frame_in_adar1_s(5)  <= make_adar_word("00", x"38", x"60");
+                        data_frame_in_adar1_s(6)  <= make_adar_word("00", x"34", x"08");
+                        data_frame_in_adar1_s(7)  <= make_adar_word("00", x"35", x"55");
+                        data_frame_in_adar1_s(8)  <= make_adar_word("00", x"10", x"FF");
+                        data_frame_in_adar1_s(9)  <= make_adar_word("00", x"11", x"FF");
+                        data_frame_in_adar1_s(10) <= make_adar_word("00", x"12", x"FF");
+                        data_frame_in_adar1_s(11) <= make_adar_word("00", x"13", x"FF");
+                        data_frame_in_adar1_s(12) <= make_adar_word("00", x"14", x"3F");
+                        data_frame_in_adar1_s(13) <= make_adar_word("00", x"15", x"20");
+                        data_frame_in_adar1_s(14) <= make_adar_word("00", x"16", x"3F");
+                        data_frame_in_adar1_s(15) <= make_adar_word("00", x"17", x"20");
+                        data_frame_in_adar1_s(16) <= make_adar_word("00", x"18", x"3F");
+                        data_frame_in_adar1_s(17) <= make_adar_word("00", x"19", x"20");
+                        data_frame_in_adar1_s(18) <= make_adar_word("00", x"1A", x"3F");
+                        data_frame_in_adar1_s(19) <= make_adar_word("00", x"1B", x"20");
+                        data_frame_in_adar1_s(20) <= make_adar_word("00", x"2D", x"FF");
+                        data_frame_in_adar1_s(21) <= make_adar_word("00", x"30", x"50");
+                        data_frame_in_adar1_s(22) <= make_adar_word("00", x"4A", x"FF");
+
+                        --------------------------------------------------
+                        -- Target Specific ADAR IC in Group 1
+                        --------------------------------------------------
+                        data_frame_in_adar1_s(23) <= make_adar_word(target_chip, x"10", RX_FRAME(6));
+                        data_frame_in_adar1_s(24) <= make_adar_word(target_chip, x"14", RX_FRAME(7));
+                        data_frame_in_adar1_s(25) <= make_adar_word(target_chip, x"15", RX_FRAME(8));
+                        data_frame_in_adar1_s(26) <= make_adar_word(target_chip, x"2D", x"22");
+                        data_frame_in_adar1_s(27) <= make_adar_word(target_chip, x"28", x"01");
+
+                        word_count_adar1_s <= 28;
+                        trigger_spi_p1     <= '1'; -- Signal SPI start on next clock cycle
+
+                    when X"08" =>
+                        CMD_TYPE_NOP_S <= RX_FRAME(2);
+                        STATUS_TYPE_S  <= RX_FRAME(5)(3 downto 0);
+
+                    when X"0A" =>
+                        FLASH_CMD_S <= RX_FRAME(2);
+                        for i in 0 to 9 loop
+                            FLASH_INPUT_FRAME_S(i) <= RX_FRAME(i);
+                        end loop;
+
+                    when others =>
+                        null;
+                end case;
+            end if;
+        end if;
+    end process;
+
+    ------------------------------------------------------------------
+    -- Pulse Generator Logic
+    ------------------------------------------------------------------
+    process(CLK_10MHZ_I, SYS_RESET_I) 
+    begin
+        if SYS_RESET_I = '1' then
+            prt_cnt <= (others => '0');
+            int_trp <= '0';
+        elsif rising_edge(CLK_10MHZ_I) then
+            if prt_cnt >= pri_i then
+                prt_cnt <= (others => '0');
+            else
+                prt_cnt <= prt_cnt + 1;
+            end if;
+
+            if ((prt_cnt < pw_i) and (prt_cnt > 0)) then
+                int_trp <= '1';
+            else
+                int_trp <= '0'; 
+            end if;
+        end if;
+    end process;
+
+end architecture architecture_Mode_decoder;
